@@ -68,6 +68,7 @@ public partial class MainWindow : Window
     {
         AppendLine("Ставим Nilesoft Shell...");
         await RunWingetAsync("Nilesoft.Shell");
+        NilesoftConfig();
     }
     private async void BrowserClicked(object? sender, RoutedEventArgs e)
     {
@@ -431,7 +432,7 @@ public partial class MainWindow : Window
                     AppendLine($"Ошибка {exitCode}");
             }
         }
-
+        NilesoftConfig();
         AppendLine("Список установлен.");
     }
 
@@ -522,7 +523,40 @@ public partial class MainWindow : Window
         }
     }
 
+    private void NilesoftConfig()
+    {
+        const string src = @"C:\KEJInstaller\Installer\modify.nss";
+        const string destDir = @"C:\Program Files\Nilesoft Shell\imports";
+        string dest = Path.Combine(destDir, Path.GetFileName(src));
 
+        AppendLine($"Конфигурируем Nilesoft Shell: копирую {src} -> {dest}");
+
+        try
+        {
+            if (!File.Exists(src))
+            {
+                AppendLine("[ОШИБКА] Файл-источник не найден: " + src);
+                return;
+            }
+
+            if (!Directory.Exists(destDir))
+            {
+                AppendLine("Папка назначения не найдена, создаю: " + destDir);
+                Directory.CreateDirectory(destDir);
+            }
+
+            File.Copy(src, dest, true);
+            AppendLine("Файл успешно скопирован.");
+        }
+        catch (UnauthorizedAccessException)
+        {
+            AppendLine("[ОШИБКА] Отказ в доступе. Попробуйте запустить от имени администратора.");
+        }
+        catch (Exception ex)
+        {
+            AppendLine("[ОШИБКА] " + ex.Message);
+        }
+    }
     private void AppendLine(string text)
     {
         ConsoleBox.Text += text + Environment.NewLine;
