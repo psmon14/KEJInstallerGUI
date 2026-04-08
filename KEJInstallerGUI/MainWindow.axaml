@@ -1,9 +1,10 @@
 ﻿<Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:KEJInstaller.Gui"
         x:Class="KEJInstaller.Gui.MainWindow"
         Width="900"
         Height="550"
-        Title="KEJ Installer">
+        Title="{x:Static local:Lang.TitleMain}">
 
     <Grid ColumnDefinitions="220,*" RowDefinitions="*">
 
@@ -18,21 +19,21 @@
 
                 <StackPanel Spacing="8" Grid.Row="0">
 
-                    <TextBlock Text="KEJ Installer"
+                    <TextBlock Text="{x:Static local:Lang.AppName}"
                                FontSize="18"
                                FontWeight="Bold"
                                Margin="0,0,0,10"/>
 
-                    <Button Content="Активация Windows/Office"
+                    <Button Content="{x:Static local:Lang.ButtonActivate}"
                             Click="ActivateClicked"/>
 
-                    <Button Content="Установка Discord"
+                    <Button Content="{x:Static local:Lang.ButtonInstallDiscord}"
                             Click="DiscordClicked"/>
 
-                    <Button Content="Установка Office"
+                    <Button Content="{x:Static local:Lang.ButtonInstallOffice}"
                             Click="OfficeClicked"/>
 
-                    <Button Content="Установить Редисты"
+                    <Button Content="{x:Static local:Lang.ButtonInstallRedists}"
                             Click="RedistsClicked"/>
 
                     <Button Content="Установить из Списка"
