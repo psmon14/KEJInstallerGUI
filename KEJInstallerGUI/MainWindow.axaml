@@ -36,19 +36,19 @@
                     <Button Content="{x:Static local:Lang.ButtonInstallRedists}"
                             Click="RedistsClicked"/>
 
-                    <Button Content="Установить из Списка"
+                    <Button Content="{x:Static local:Lang.ButtonInstallBrowser}"
                             Click="ListClicked"/>
 
-                    <Button Content="Установить Браузер"
+                    <Button Content="{x:Static local:Lang.ButtonInstallBrowser}"
                             Click="BrowserClicked"/>
 
-                    <Button Content="Установить Nilesoft Shell"
+                    <Button Content="{x:Static local:Lang.ButtonInstallNilesoft}"
                             Click="ShellClicked"/>
 
-                    <Button Content="Установить Rectify11"
+                    <Button Content="{x:Static local:Lang.ButtonInstallRectify11}"
                             Click="RectifyClicked"/>
 
-                    <Button Content="Перезагрузка"
+                    <Button Content="{x:Static local:Lang.ButtonReboot}"
                             Click="RebootClicked"/>
 
                 </StackPanel>
