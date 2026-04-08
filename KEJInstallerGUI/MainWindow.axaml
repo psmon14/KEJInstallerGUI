@@ -36,7 +36,7 @@
                     <Button Content="{x:Static local:Lang.ButtonInstallRedists}"
                             Click="RedistsClicked"/>
 
-                    <Button Content="{x:Static local:Lang.ButtonInstallBrowser}"
+                    <Button Content="{x:Static local:Lang.ButtonInstallFromList}"
                             Click="ListClicked"/>
 
                     <Button Content="{x:Static local:Lang.ButtonInstallBrowser}"
