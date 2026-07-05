@@ -1,12 +1,12 @@
 {
-  "welcome_message": "Prima di tutto, devi attivare Windows, poi scegli 'Installa Redistributables', 'Installa dalla Lista', opzionalmente installa Office e/o Rectify11. \nSe non vuoi usare la lista, installa un browser usando il pulsante corrispondente e opzionalmente Nilesoft Shell. \nDiscord è stato rimosso dalle liste perché non può essere scaricato senza proxy/zapret in Russia, quindi ora è in un pulsante separato.",
+  "welcome_message": "Prima di tutto, devi attivare Windows, poi scegli 'Installa Redistributables', 'Installa dalla Lista', opzionalmente installa Office e/o Windhawk. \nSe non vuoi usare la lista, installa un browser usando il pulsante corrispondente e opzionalmente Nilesoft Shell. \nDiscord è stato rimosso dalle liste perché non può essere scaricato senza proxy/zapret in Russia, quindi ora è in un pulsante separato.",
   "poshalko_message": "Peccato...",
   "installing_redists": "Installando redistributables...",
   "done": "Fatto.",
   "installing_discord": "Installando Discord...",
   "activating_windows": "ATTIVANDO UFFICIALMENTE (La pirateria è cattiva)...",
   "rebooting_system": "Riavviando il sistema...",
-  "installing_rectify11": "Installando Rectify11...",
+  "installing_windhawk": "Installando Windhawk...",
   "installing_nilesoft_shell": "Installando Nilesoft Shell...",
   "browser_install_cancelled": "Installazione browser annullata.",
   "installing_browser": "Installando {0}...",
@@ -55,6 +55,8 @@
   "button_install_from_list": "Installa dalla Lista",
   "button_install_browser": "Installa Browser",
   "button_install_nilesoft": "Installa Nilesoft Shell",
-  "button_install_rectify11": "Installa Rectify11",
+  "button_install_windhawk": "Installa Windhawk",
   "button_reboot": "Riavvia"
+  ,"button_install_wsl": "Installa WSL"
+  ,"installing_wsl": "Installando WSL..."
 }

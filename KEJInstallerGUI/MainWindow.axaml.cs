@@ -1,15 +1,15 @@
 ﻿using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
+using Avalonia.Controls.Primitives;
 using Avalonia.Threading;
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Globalization;
 
@@ -52,8 +52,9 @@ public static class Lang
     public static string ButtonInstallFromList => Get("button_install_from_list");
     public static string ButtonInstallBrowser => Get("button_install_browser");
     public static string ButtonInstallNilesoft => Get("button_install_nilesoft");
-    public static string ButtonInstallRectify11 => Get("button_install_rectify11");
+    public static string ButtonInstallWindhawk => Get("button_install_windhawk");
     public static string ButtonReboot => Get("button_reboot");
+    public static string ButtonInstallWSL => Get("button_install_wsl");
 }
 
 public partial class MainWindow : Window
@@ -62,96 +63,126 @@ public partial class MainWindow : Window
     {
         Lang.Load();
         InitializeComponent();
-        AppendLine(Lang.Get("welcome_message") + "\n");
+        Opened += async (_, __) => await ShowStartupMessageAsync();
     }
 
-    private void AppendLine(string text)
-    {
-        ConsoleBox.Text += text + Environment.NewLine;
-        ConsoleBox.CaretIndex = ConsoleBox.Text.Length;
-    }
-
-    private async Task ReadRawOutputAsync(StreamReader reader, bool isError)
-    {
-        var buffer = new char[256];
-        var chunk = new StringBuilder();
-
-        while (true)
-        {
-            int read = await reader.ReadAsync(buffer, 0, buffer.Length);
-            if (read == 0) break;
-
-            for (int i = 0; i < read; i++)
-            {
-                char c = buffer[i];
-                chunk.Append(c);
-
-                if (c == '\n' || c == '\r')
-                {
-                    string prefix = isError ? "[ERR] " : "";
-                    string captured = prefix + chunk.ToString();
-                    chunk.Clear();
-                    Dispatcher.UIThread.Post(() => AppendLine(captured));
-                }
-            }
-        }
-
-        if (chunk.Length > 0)
-        {
-            string captured = (isError ? "[ERR] " : "") + chunk.ToString();
-            Dispatcher.UIThread.Post(() => AppendLine(captured));
-        }
-    }
-
-    private async Task<int> RunProcessAsync(string fileName, string arguments, string? workingDirectory = null)
+    private async Task ShowStartupMessageAsync()
     {
         try
         {
+            MessageBox(IntPtr.Zero, Lang.Get("welcome_message"), Lang.AppName, 0);
+        }
+        catch
+        {
+            await Task.Yield();
+        }
+    }
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern int MessageBox(IntPtr hWnd, string text, string caption, uint type);
+
+    private void AppendLine(string text)
+    {
+        SetStatus(text);
+    }
+
+    private void SetStatus(string text)
+    {
+        Dispatcher.UIThread.Post(() =>
+        {
+            var status = this.FindControl<TextBlock>("StatusText");
+            if (status != null)
+                status.Text = text;
+        });
+    }
+
+    private static string EscapeForPowerShell(string command)
+    {
+        return command.Replace("`", "``").Replace("\"", "`\"");
+    }
+
+    private static string QuotePath(string path)
+    {
+        if (string.IsNullOrEmpty(path) || path.Contains(' ') || path.Contains('"'))
+            return '"' + path.Replace("\"", "\\\"") + '"';
+        return path;
+    }
+
+    private static string QuoteForPowerShellSingleQuotedString(string value)
+    {
+        return value.Replace("'", "''");
+    }
+
+    private bool LaunchInExternalTerminal(string fileName, string arguments, string? workingDirectory = null)
+    {
+        try
+        {
+            if (string.Equals(Path.GetFileNameWithoutExtension(fileName), "powershell", StringComparison.OrdinalIgnoreCase))
+            {
+                var psiPowershell = new ProcessStartInfo
+                {
+                    FileName = "powershell.exe",
+                    Arguments = arguments,
+                    UseShellExecute = true,
+                };
+
+                if (!string.IsNullOrWhiteSpace(workingDirectory))
+                    psiPowershell.WorkingDirectory = workingDirectory;
+
+                Process.Start(psiPowershell);
+                return true;
+            }
+
+            var commandText = QuotePath(fileName);
+            if (!string.IsNullOrWhiteSpace(arguments))
+                commandText += " " + arguments;
+
+            commandText = $"& {{ {commandText} }}";
+
             var psi = new ProcessStartInfo
             {
-                FileName = fileName,
-                Arguments = arguments,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                UseShellExecute = false,
-                CreateNoWindow = true,
-                StandardOutputEncoding = Encoding.UTF8,
-                StandardErrorEncoding = Encoding.UTF8
+                FileName = "powershell.exe",
+                Arguments = $"-NoProfile -NoExit -Command \"{EscapeForPowerShell(commandText)}\"",
+                UseShellExecute = true,
             };
 
             if (!string.IsNullOrWhiteSpace(workingDirectory))
                 psi.WorkingDirectory = workingDirectory;
 
-            using var process = new Process { StartInfo = psi };
-
-            if (!process.Start())
-            {
-                AppendLine("[ERROR] Failed to start process");
-                return -1;
-            }
-
-            var stdoutTask = ReadRawOutputAsync(process.StandardOutput, false);
-            var stderrTask = ReadRawOutputAsync(process.StandardError, true);
-
-            await process.WaitForExitAsync();
-            await Task.WhenAll(stdoutTask, stderrTask);
-
-            return process.ExitCode;
+            Process.Start(psi);
+            return true;
         }
         catch (Exception ex)
         {
-            Dispatcher.UIThread.Post(() => AppendLine("[ERROR] " + ex.Message));
-            return -1;
+            SetStatus($"Failed to launch terminal: {ex.Message}");
+            return false;
+        }
+    }
+
+    private Task<int> RunProcessAsync(string fileName, string arguments, string? workingDirectory = null)
+    {
+        try
+        {
+            SetStatus($"Launching: {fileName} {arguments}");
+
+            if (LaunchInExternalTerminal(fileName, arguments, workingDirectory))
+                return Task.FromResult(0);
+
+            AppendLine("[ERROR] Failed to start process in external terminal");
+            return Task.FromResult(-1);
+        }
+        catch (Exception ex)
+        {
+            SetStatus("[ERROR] " + ex.Message);
+            return Task.FromResult(-1);
         }
     }
 
     private async Task<int> RunWingetAsync(string packageId)
     {
-        return await RunProcessAsync(
-            "winget",
-            $"install --id {packageId} --exact --silent " +
-            "--accept-source-agreements --accept-package-agreements"
-        );
+        string command = $"winget install --id {packageId} --exact --silent --accept-source-agreements --accept-package-agreements";
+        return await RunProcessAsync("powershell",
+            $"-NoProfile -NoExit -Command \"{EscapeForPowerShell(command)}\"");
     }
 
     private async void PoshalkoClicked(object? sender, RoutedEventArgs e)
@@ -187,15 +218,15 @@ public partial class MainWindow : Window
         Process.Start("shutdown", "/r /t 0");
     }
 
-    private void ListClicked(object? sender, RoutedEventArgs e)
+    private async void ListClicked(object? sender, RoutedEventArgs e)
     {
-        InstallListAsync();
+        await InstallListAsync();
     }
 
-    private async void RectifyClicked(object? sender, RoutedEventArgs e)
+    private async void WindhawkClicked(object? sender, RoutedEventArgs e)
     {
-        AppendLine(Lang.Get("installing_rectify11"));
-        await RunProcessAsync(@"C:\KEJInstaller\Rectify11\Rectify11Installer.exe", "", @"C:\KEJInstaller\Rectify11");
+        AppendLine(Lang.Get("installing_windhawk"));
+        await RunWingetAsync("RamenSoftware.Windhawk");
     }
 
     private async void ShellClicked(object? sender, RoutedEventArgs e)
@@ -224,6 +255,13 @@ public partial class MainWindow : Window
             AppendLine(Lang.Get("done"));
         else
             AppendLine(Lang.Get("error_code", exitCode));
+    }
+
+    private async void WslClicked(object? sender, RoutedEventArgs e)
+    {
+        AppendLine(Lang.Get("installing_wsl"));
+        await RunProcessAsync("powershell",
+            "-NoProfile -Command \"Start-Process -FilePath 'wsl' -ArgumentList '--install' -Verb RunAs\"");
     }
 
     private async void OfficeClicked(object? sender, RoutedEventArgs e)
@@ -316,7 +354,7 @@ public partial class MainWindow : Window
         return root.GetProperty("FriendlyName").GetString() ?? string.Empty;
     }
 
-    private async void InstallListAsync()
+    private async Task InstallListAsync()
     {
         const string ListsFolder = @"C:\KEJInstaller\List";
 
@@ -423,67 +461,79 @@ public partial class MainWindow : Window
         }
         catch (Exception ex) { AppendLine(Lang.Get("error_parsing_json", ex.Message)); return; }
 
+        var listCommands = new List<string>();
+
         if (list?.WingetPackages is { Length: > 0 } winget)
         {
-            AppendLine(Lang.Get("found_winget_packages", winget.Length));
-            foreach (var pkg in winget)
+            var packageCommands = winget
+                .Where(pkg => !string.IsNullOrWhiteSpace(pkg))
+                .Select(pkg => $"winget install --id {pkg} --exact --silent --accept-source-agreements --accept-package-agreements")
+                .ToArray();
+
+            if (packageCommands.Length > 0)
             {
-                if (string.IsNullOrWhiteSpace(pkg)) continue;
-                AppendLine(Lang.Get("package_arrow", pkg));
-                var code = await RunWingetAsync(pkg);
-                AppendLine(code == 0 ? Lang.Get("done") : Lang.Get("error_exit_code", code));
+                AppendLine(Lang.Get("found_winget_packages", packageCommands.Length));
+                listCommands.Add(string.Join("; ", packageCommands));
             }
         }
 
         if (list?.ChocoPackages is { Length: > 0 } choco)
         {
-            AppendLine(Lang.Get("installing_chocolatey"));
-            await RunProcessAsync("powershell",
-                "-NoProfile -Command \"Set-ExecutionPolicy Bypass -Scope Process -Force; " +
-                "[System.Net.ServicePointManager]::SecurityProtocol = " +
-                "[System.Net.ServicePointManager]::SecurityProtocol -bor 3072; " +
-                "iex ((New-Object System.Net.WebClient).DownloadString('https://community.chocolatey.org/install.ps1'))\"");
-            AppendLine(Lang.Get("chocolatey_installed"));
-            AppendLine(Lang.Get("found_choco_packages", choco.Length));
-            foreach (var pkg in choco)
+            var packages = choco.Where(pkg => !string.IsNullOrWhiteSpace(pkg)).ToArray();
+            if (packages.Length > 0)
             {
-                if (string.IsNullOrWhiteSpace(pkg)) continue;
-                AppendLine(Lang.Get("package_arrow", pkg));
-                var code = await RunProcessAsync("C:\\ProgramData\\chocolatey\\choco.exe", $"install {pkg} -y --no-progress");
-                AppendLine(code == 0 ? Lang.Get("done") : Lang.Get("error_exit_code", code));
+                AppendLine(Lang.Get("installing_chocolatey"));
+                listCommands.Add("Set-ExecutionPolicy Bypass -Scope Process -Force; " +
+                    "[System.Net.ServicePointManager]::SecurityProtocol = " +
+                    "[System.Net.ServicePointManager]::SecurityProtocol -bor 3072; " +
+                    "iex ((New-Object System.Net.WebClient).DownloadString('https://community.chocolatey.org/install.ps1'))");
+                AppendLine(Lang.Get("chocolatey_installed"));
+                AppendLine(Lang.Get("found_choco_packages", packages.Length));
+                listCommands.Add($"choco install {string.Join(" ", packages)} -y --no-progress");
             }
         }
 
         if (list?.PathAdditions is { Length: > 0 } paths)
         {
-            AppendLine(Lang.Get("adding_paths", paths.Length));
-            foreach (var path in paths)
+            var cleanedPaths = paths.Where(path => !string.IsNullOrWhiteSpace(path)).ToArray();
+            if (cleanedPaths.Length > 0)
             {
-                if (string.IsNullOrWhiteSpace(path)) continue;
-                AppendLine(Lang.Get("package_arrow", path));
-                var code = await RunProcessAsync("powershell",
-                    $"-NoProfile -Command \"[Environment]::SetEnvironmentVariable('Path', " +
-                    $"[Environment]::GetEnvironmentVariable('Path', 'Machine') + ';{path}', 'Machine')\"");
-                AppendLine(code == 0 ? Lang.Get("done") : Lang.Get("error_exit_code", code));
+                AppendLine(Lang.Get("adding_paths", cleanedPaths.Length));
+                foreach (var path in cleanedPaths)
+                    AppendLine(Lang.Get("package_arrow", path));
+
+                listCommands.AddRange(cleanedPaths.Select(path =>
+                    $"[Environment]::SetEnvironmentVariable('Path', [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';{QuoteForPowerShellSingleQuotedString(path)}', 'Machine')"));
             }
         }
 
         if (list?.StartMenuShortcuts is { Length: > 0 } shortcuts)
         {
-            AppendLine(Lang.Get("creating_shortcuts", shortcuts.Length));
-            foreach (var shortcut in shortcuts)
+            var validShortcuts = shortcuts
+                .Where(shortcut => !string.IsNullOrWhiteSpace(shortcut.AppName) &&
+                                   !string.IsNullOrWhiteSpace(shortcut.ExePath) &&
+                                   !string.IsNullOrWhiteSpace(shortcut.IconPath))
+                .ToArray();
+
+            if (validShortcuts.Length > 0)
             {
-                if (string.IsNullOrWhiteSpace(shortcut.AppName) ||
-                    string.IsNullOrWhiteSpace(shortcut.ExePath) ||
-                    string.IsNullOrWhiteSpace(shortcut.IconPath)) continue;
-                AppendLine(Lang.Get("package_arrow", shortcut.AppName));
-                var code = await RunProcessAsync("powershell",
-                    $"-NoProfile -Command \"$WshShell = New-Object -ComObject WScript.Shell; " +
-                    $"$Shortcut = $WshShell.CreateShortcut([Environment]::GetFolderPath('Programs') + " +
-                    $"'\\{shortcut.AppName}.lnk'); $Shortcut.TargetPath = '{shortcut.ExePath}'; " +
-                    $"$Shortcut.IconLocation = '{shortcut.IconPath}'; $Shortcut.Save()\"");
-                AppendLine(code == 0 ? Lang.Get("done") : Lang.Get("error_exit_code", code));
+                AppendLine(Lang.Get("creating_shortcuts", validShortcuts.Length));
+                foreach (var shortcut in validShortcuts)
+                    AppendLine(Lang.Get("package_arrow", shortcut.AppName));
+
+                listCommands.AddRange(validShortcuts.Select(shortcut =>
+                    "$WshShell = New-Object -ComObject WScript.Shell; " +
+                    $"$Shortcut = $WshShell.CreateShortcut([Environment]::GetFolderPath('Programs') + '\\{QuoteForPowerShellSingleQuotedString(shortcut.AppName)}.lnk'); " +
+                    $"$Shortcut.TargetPath = '{QuoteForPowerShellSingleQuotedString(shortcut.ExePath)}'; " +
+                    $"$Shortcut.IconLocation = '{QuoteForPowerShellSingleQuotedString(shortcut.IconPath)}'; $Shortcut.Save()"));
             }
+        }
+
+        if (listCommands.Count > 0)
+        {
+            var script = string.Join("; ", listCommands);
+            await RunProcessAsync("powershell",
+                $"-NoProfile -NoExit -Command \"{EscapeForPowerShell(script)}\"");
         }
 
         NilesoftConfig();
@@ -493,12 +543,15 @@ public partial class MainWindow : Window
     private async Task InstallRedistsAsync()
     {
         AppendLine(Lang.Get("installing_redists_alt"));
-        foreach (var pkg in RedistPackages)
-        {
-            AppendLine(Lang.Get("package_arrow", pkg));
-            var code = await RunWingetAsync(pkg);
-            AppendLine(code == 0 ? Lang.Get("done") : Lang.Get("error_exit_code", code));
-        }
+
+        var commands = RedistPackages
+            .Select(pkg => $"winget install --id {pkg} --exact --silent --accept-source-agreements --accept-package-agreements")
+            .ToArray();
+
+        var fullCommand = string.Join("; ", commands);
+        await RunProcessAsync("powershell",
+            $"-NoProfile -NoExit -Command \"{EscapeForPowerShell(fullCommand)}\"");
+
         AppendLine(Lang.Get("redists_installation_complete"));
     }
 

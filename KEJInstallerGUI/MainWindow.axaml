@@ -2,82 +2,68 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:KEJInstaller.Gui"
         x:Class="KEJInstaller.Gui.MainWindow"
-        Width="900"
-        Height="550"
+        Width="400"
+        Height="630"
+        MinWidth="400"
+        MinHeight="630"
         Title="{x:Static local:Lang.TitleMain}">
 
-    <Grid ColumnDefinitions="220,*" RowDefinitions="*">
-
-        <Border Grid.Column="0"
-                Background="#1E1E1E"
+    <Grid>
+        <Border Background="#1E1E1E"
                 Padding="10">
-            <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="*" />
-                    <RowDefinition Height="Auto" />
-                </Grid.RowDefinitions>
+            <StackPanel Spacing="8">
+                <TextBlock Text="{x:Static local:Lang.AppName}"
+                           FontSize="18"
+                           FontWeight="Bold"
+                           Margin="0,0,0,10"/>
 
-                <StackPanel Spacing="8" Grid.Row="0">
+                <ScrollViewer VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled"
+                              Height="540">
+                    <StackPanel Spacing="8">
+                        <Button Content="{x:Static local:Lang.ButtonActivate}"
+                                Click="ActivateClicked"/>
 
-                    <TextBlock Text="{x:Static local:Lang.AppName}"
-                               FontSize="18"
-                               FontWeight="Bold"
-                               Margin="0,0,0,10"/>
+                        <Button Content="{x:Static local:Lang.ButtonInstallDiscord}"
+                                Click="DiscordClicked"/>
 
-                    <Button Content="{x:Static local:Lang.ButtonActivate}"
-                            Click="ActivateClicked"/>
+                        <Button Content="{x:Static local:Lang.ButtonInstallOffice}"
+                                Click="OfficeClicked"/>
 
-                    <Button Content="{x:Static local:Lang.ButtonInstallDiscord}"
-                            Click="DiscordClicked"/>
+                        <Button Content="{x:Static local:Lang.ButtonInstallRedists}"
+                                Click="RedistsClicked"/>
 
-                    <Button Content="{x:Static local:Lang.ButtonInstallOffice}"
-                            Click="OfficeClicked"/>
+                        <Button Content="{x:Static local:Lang.ButtonInstallFromList}"
+                                Click="ListClicked"/>
 
-                    <Button Content="{x:Static local:Lang.ButtonInstallRedists}"
-                            Click="RedistsClicked"/>
+                        <Button Content="{x:Static local:Lang.ButtonInstallBrowser}"
+                                Click="BrowserClicked"/>
 
-                    <Button Content="{x:Static local:Lang.ButtonInstallFromList}"
-                            Click="ListClicked"/>
+                        <Button Content="{x:Static local:Lang.ButtonInstallWSL}"
+                                Click="WslClicked"/>
 
-                    <Button Content="{x:Static local:Lang.ButtonInstallBrowser}"
-                            Click="BrowserClicked"/>
+                        <Button Content="{x:Static local:Lang.ButtonInstallNilesoft}"
+                                Click="ShellClicked"/>
 
-                    <Button Content="{x:Static local:Lang.ButtonInstallNilesoft}"
-                            Click="ShellClicked"/>
+                        <Button Content="{x:Static local:Lang.ButtonInstallWindhawk}"
+                                Click="WindhawkClicked"/>
 
-                    <Button Content="{x:Static local:Lang.ButtonInstallRectify11}"
-                            Click="RectifyClicked"/>
+                        <Button Content="{x:Static local:Lang.ButtonReboot}"
+                                Click="RebootClicked"/>
 
-                    <Button Content="{x:Static local:Lang.ButtonReboot}"
-                            Click="RebootClicked"/>
+                        <Button Content="🔊"
+                                HorizontalAlignment="Left"
+                                Click="PoshalkoClicked"/>
+                    </StackPanel>
+                </ScrollViewer>
 
-                </StackPanel>
-
-                <Button Grid.Row="1"
-                        Content="🔊"
-                        HorizontalAlignment="Left"
-                        VerticalAlignment="Center"
-                        Margin="0,10,0,0"
-                        Click="PoshalkoClicked"
-                        />
-            </Grid>
+                <TextBlock Name="StatusText"
+                           Text="Ready"
+                           Foreground="#D4D4D4"
+                           FontSize="12"
+                           Margin="0,10,0,0"
+                           TextWrapping="Wrap"/>
+            </StackPanel>
         </Border>
-
-        <Border Grid.Column="1"
-                Background="#0C0C0C"
-                Padding="10">
-            <ScrollViewer>
-                <TextBox Name="ConsoleBox"
-                         FontFamily="Consolas"
-                         FontSize="12"
-                         TextWrapping="Wrap"
-                         IsReadOnly="True"
-                         AcceptsReturn="True"
-                         Background="#0C0C0C"
-                         Foreground="#D4D4D4"
-                         BorderThickness="0"/>
-            </ScrollViewer>
-        </Border>
-
     </Grid>
 </Window>

@@ -1,12 +1,12 @@
 {
-  "welcome_message": "Первым делом необходимо активировать Windows, затем выберите 'Установить Редисты', 'Установить из списка', по желанию можете поставить офис и/или Rectify11. \nЕсли не желаете использовать список, то установите браузер используя соотвествующую кнопку и по желанию Nilesoft Shell. \nДискорд убран из списков из-за того что его невозможно скачать без прокси/запрета в Росисе, так что теперь он выведен в отдельную кнопку.",
+  "welcome_message": "Первым делом необходимо активировать Windows, затем выберите 'Установить Редисты', 'Установить из списка', по желанию можете поставить офис и/или Windhawk. \nЕсли не желаете использовать список, то установите браузер используя соотвествующую кнопку и по желанию Nilesoft Shell. \nДискорд убран из списков из-за того что его невозможно скачать без прокси/запрета в Росисе, так что теперь он выведен в отдельную кнопку.",
   "poshalko_message": "Зря...",
   "installing_redists": "Ставим редисты...",
   "done": "Готово.",
   "installing_discord": "Ставим Discord...",
   "activating_windows": "ОФИЦИАЛЬНО АКТИВИРУЕМ (Пиратство это плохо)...",
   "rebooting_system": "Rebooting system...",
-  "installing_rectify11": "Ставим Rectify11...",
+  "installing_windhawk": "Ставим Windhawk...",
   "installing_nilesoft_shell": "Ставим Nilesoft Shell...",
   "browser_install_cancelled": "Установка браузера отменена.",
   "installing_browser": "Ставим {0}...",
@@ -54,6 +54,8 @@
   "button_install_from_list": "Установить из Списка",
   "button_install_browser": "Установить Браузер",
   "button_install_nilesoft": "Установить Nilesoft Shell",
-  "button_install_rectify11": "Установить Rectify11",
+  "button_install_windhawk": "Установить Windhawk",
   "button_reboot": "Перезагрузка"
+  ,"button_install_wsl": "Установить WSL"
+  ,"installing_wsl": "Установка WSL..."
 }
