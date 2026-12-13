@@ -267,7 +267,7 @@ public partial class MainWindow : Window
     private async void OfficeClicked(object? sender, RoutedEventArgs e)
     {
         AppendLine(Lang.Get("installing_office"));
-        await RunProcessAsync(@"C:\KEJInstaller\Office\Office Tool Plus.exe",
+        await RunProcessAsync(@"C:\KEJInstaller\Office\OTP.exe",
             @"/loadconfig C:\KEJInstaller\Office\Configuration.xml",
             @"C:\KEJInstaller\Office");
     }
